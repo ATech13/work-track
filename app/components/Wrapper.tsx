@@ -1,5 +1,6 @@
 import { ToastContainer } from "react-toastify"
 import NavBar from "./NavBar"
+import Footer from "./Footer"
 
 interface WrapperProps {
     children: React.ReactNode
@@ -19,7 +20,10 @@ const Wrapper = ({ children }: WrapperProps) => {
                     pauseOnHover
                     draggable
                 />
-                {children}
+                <div className="w-full mb-40">
+                    {children}
+                </div>
+                <Footer />
             </div>
         </div>
     )

@@ -25,7 +25,7 @@ const TaskComponent = ({ task, index, email, onDelete }: TaskProps) => {
             <td>{index + 1}</td>
             <td>
                 <div className="flex flex-col">
-                    <div className={`badge text-xs mb-2 font-semibold
+                    <div className={`badge badge-sm text-xs mb-2 font-semibold
                         ${task.status == "To Do" ? 'bg-red-200' : ""}
                         ${task.status == "In Progress" ? 'bg-yellow-200' : ""}
                         ${task.status == "Done" ? 'bg-green-200' : ""}
