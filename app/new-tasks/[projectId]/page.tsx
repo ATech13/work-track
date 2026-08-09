@@ -1,0 +1,152 @@
+'use client'
+
+import { createTask, getProjectInfo, getProjectUsers } from "@/app/action";
+import AssignTask from "@/app/components/AssignTask";
+import Wrapper from "@/app/components/Wrapper"
+import { Project } from "@/type";
+import { User } from "@prisma/client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import 'react-quill-new/dist/quill.snow.css';
+import { toast } from "react-toastify";
+import { useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+
+const ReactQuill = dynamic(() => import('react-quill-new'), {
+    ssr: false,
+})
+
+
+const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
+
+    const modules = {
+        toolbar: [
+            [{ 'header': [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'font': [] }],
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            [{ 'color': [] }, { 'background': [] }],
+            ['blockquote', 'code-block'],
+            ['link', 'image'],
+            ['clean']
+        ]
+    };
+
+    const { user } = useUser()
+    const email = user?.primaryEmailAddress?.emailAddress as string
+
+    const [projectId, setProjectId] = useState('');
+    const [project, setProject] = useState<Project | null>(null)
+    const [usersProject, setUsersProject] = useState<User[]>([])
+    const [selectedUser, setSelectedUser] = useState<User | null>(null)
+    const [dueDate, setDueDate] = useState<Date | null>(null)
+    const [name, setName] = useState("")
+    const [description, setDescription] = useState("")
+    const router = useRouter()
+
+
+    const fetchInfos = async (projectId: string) => {
+        try {
+            const project = await getProjectInfo(projectId, true)
+            setProject(project)
+
+            const associateUsers = await getProjectUsers(projectId)
+            setUsersProject(associateUsers)
+        } catch (error) {
+            console.error('Erreur lors du chargement du projet : ', error)
+        }
+    }
+
+    useEffect(() => {
+        const getId = async () => {
+            const resolvedParams = await params;
+            setProjectId(resolvedParams.projectId)
+            fetchInfos(resolvedParams.projectId)
+        }
+        getId()
+    }, [params])
+
+    const handleUserSelected = (user: User) => {
+        setSelectedUser(user)
+    }
+
+    const handleSubmit = async () => {
+        if (!name || !projectId || !selectedUser || !description || !dueDate) {
+            toast.error("Veuillez remplir tous les champs obligatoires")
+            return
+        }
+
+        try {
+            await createTask(name, description, dueDate, projectId, email, selectedUser.email)
+            router.push(`/project/${projectId}`)
+        } catch (error) {
+            toast.error('Une erreur est survenue lors dela création de la tâche.' + error)
+        }
+    }
+
+    return (
+        <Wrapper>
+            <div className="">
+                <div className="breadcrumbs text-sm">
+                    <ul>
+                        <li><Link href={`/project/${projectId}`}>Retour</Link></li>
+                        <li>
+                            <div className="badge badge-primary">{project?.name}</div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div className="flex flex-col md:flex-row md:justify-between">
+                    <div className="md:w-1/4">
+                        <AssignTask
+                            users={usersProject}
+                            projectId={projectId}
+                            onAssignTask={handleUserSelected}
+                        />
+                        <div className="flex justify-between items-center mt-4">
+                            <span className="badge text-sm">
+                                A livré
+                            </span>
+                            <input
+                                type="date"
+                                placeholder="Date d'échéance"
+                                className="input input-bordered border border-base-400"
+                                onChange={(e) => setDueDate(new Date(e.target.value))}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="md:w-3/4 mt-4 md:mt-0 md:ml-4">
+                        <div className="flex flex-col justify-between w-full">
+                            <input
+                                type="text"
+                                placeholder="Nom de la tâche"
+                                className="w-full mb-4 input input-bordered border border-base-400 font-bold"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                            />
+
+                            <ReactQuill
+                                theme="snow"
+                                placeholder="Décrivez la tâche"
+                                value={description}
+                                modules={modules}
+                                onChange={setDescription}
+                            />
+
+                        </div>
+                        <div className="flex justify-end">
+                            <button className="bouton btn mt-4 btn-sm btn-primary" onClick={handleSubmit}>Créer la tâche</button>
+                        </div>
+                    </div>
+
+
+
+                </div>
+            </div>
+        </Wrapper>
+    )
+}
+
+export default page
