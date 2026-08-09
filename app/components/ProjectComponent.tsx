@@ -25,7 +25,7 @@ const ProjectComponent: FC<ProjectProps> = ({ project, admin, style, onDelete })
         (acc, task) => {
             if (task.status === 'To Do') acc.toDo++;
             else if (task.status === 'In Progress') acc.inProgress++;
-            else if (task.status === 'Done') acc.done;
+            else if (task.status === 'Done') acc.done++;
             return acc
         },
         {
@@ -45,7 +45,7 @@ const ProjectComponent: FC<ProjectProps> = ({ project, admin, style, onDelete })
                 await navigator.clipboard.writeText(project.inviteCode)
                 toast.success("Code d'invitation copié")
             }
-        } catch (error) {
+        } catch {
             toast.error("Erreur lors de la copie de l'invitation ")
         }
     }

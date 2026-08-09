@@ -6,7 +6,7 @@ import Wrapper from "@/app/components/Wrapper"
 import { Project } from "@/type";
 import { User } from "@prisma/client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import 'react-quill-new/dist/quill.snow.css';
 import { toast } from "react-toastify";
@@ -18,7 +18,7 @@ const ReactQuill = dynamic(() => import('react-quill-new'), {
 })
 
 
-const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
+const Page = ({ params }: { params: Promise<{ projectId: string }> }) => {
 
     const modules = {
         toolbar: [
@@ -46,17 +46,17 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
     const router = useRouter()
 
 
-    const fetchInfos = async (projectId: string) => {
+    const fetchInfos = useCallback(async (projectId: string) => {
         try {
             const project = await getProjectInfo(projectId, true)
             setProject(project)
 
             const associateUsers = await getProjectUsers(projectId)
             setUsersProject(associateUsers)
-        } catch (error) {
-            console.error('Erreur lors du chargement du projet : ', error)
+        } catch {
+            console.error('Erreur lors du chargement du projet')
         }
-    }
+    }, [])
 
     useEffect(() => {
         const getId = async () => {
@@ -65,7 +65,7 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
             fetchInfos(resolvedParams.projectId)
         }
         getId()
-    }, [params])
+    }, [params, fetchInfos])
 
     const handleUserSelected = (user: User) => {
         setSelectedUser(user)
@@ -101,7 +101,6 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
                     <div className="md:w-1/4">
                         <AssignTask
                             users={usersProject}
-                            projectId={projectId}
                             onAssignTask={handleUserSelected}
                         />
                         <div className="flex justify-between items-center mt-4">
@@ -149,4 +148,4 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
     )
 }
 
-export default page
+export default Page

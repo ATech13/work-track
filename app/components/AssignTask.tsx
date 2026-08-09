@@ -4,11 +4,10 @@ import { useState } from "react";
 
 interface AssignTaskProps {
     users: User[];
-    projectId: string;
     onAssignTask: (user: User) => void
 }
 
-const AssignTask = ({ users, projectId, onAssignTask }: AssignTaskProps) => {
+const AssignTask = ({ users, onAssignTask }: AssignTaskProps) => {
 
     const [selectedUser, setSelectedUser] = useState<User | null>(null)
 

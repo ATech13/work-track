@@ -5,7 +5,7 @@ import UserInfo from "@/app/components/UserInfo"
 import Wrapper from "@/app/components/Wrapper"
 import { Project, Task } from "@/type"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { toast } from "react-toastify"
 // import dynamic from "next/dynamic";
 import 'react-quill-new/dist/quill.snow.css';
@@ -21,7 +21,7 @@ import ReactQuill from "react-quill-new"
 
 
 
-const page = ({ params }: { params: Promise<{ taskId: string }> }) => {
+const Page = ({ params }: { params: Promise<{ taskId: string }> }) => {
 
 
     const modules = {
@@ -43,33 +43,31 @@ const page = ({ params }: { params: Promise<{ taskId: string }> }) => {
 
     const [task, setTask] = useState<Task | null>(null)
     const [taskId, setTaskId] = useState<string>('')
-    const [projectId, setProjectId] = useState('');
     const [project, setProject] = useState<Project | null>(null)
     const [status, setStatus] = useState("")
     const [realStatus, setRealStatus] = useState("")
     const [solution, setSolution] = useState('')
 
-    const fetchInfos = async (taskId: string) => {
+    const fetchProject = useCallback(async (projectId: string) => {
+        try {
+            const project = await getProjectInfo(projectId, false)
+            setProject(project)
+        } catch {
+            toast.error('Erreur lors du chargement du projet')
+        }
+    }, [])
+
+    const fetchInfos = useCallback(async (taskId: string) => {
         try {
             const task = await getTaskDetails(taskId)
             setTask(task)
             setStatus(task.status)
             fetchProject(task.projectId)
             setRealStatus(task.status)
-        } catch (error) {
+        } catch {
             toast.error('Erreur lors du chargement de la tâche')
         }
-    }
-
-    const fetchProject = async (projectId: string) => {
-        try {
-            const project = await getProjectInfo(projectId, false)
-            setProject(project)
-        } catch (error) {
-            toast.error('Erreur lors du chargement du projet')
-
-        }
-    }
+    }, [fetchProject])
 
     useEffect(() => {
         const getId = async () => {
@@ -78,13 +76,13 @@ const page = ({ params }: { params: Promise<{ taskId: string }> }) => {
             fetchInfos(resolvedParams.taskId)
         }
         getId()
-    }, [params])
+    }, [params, fetchInfos])
 
     const changeStatus = async (taskId: string, newStatus: string) => {
         try {
             await updateTaskStatus(taskId, newStatus)
             fetchInfos(taskId)
-        } catch (error) {
+        } catch {
             toast.error('Erreur lors du changement de status ')
         }
     }
@@ -94,7 +92,7 @@ const page = ({ params }: { params: Promise<{ taskId: string }> }) => {
         setStatus(newStatus)
         const modal = document.getElementById('my_modal_3') as HTMLDialogElement
         if (newStatus == 'To Do' || newStatus == 'In Progress') {
-            changeStatus(taskId, newStatus),
+            changeStatus(taskId, newStatus)
                 toast.success('Status changé')
             modal.close()
         } else {
@@ -117,7 +115,7 @@ const page = ({ params }: { params: Promise<{ taskId: string }> }) => {
                 toast.error('Il manque une solution')
             }
 
-        } catch (error) {
+        } catch {
             toast.error("Erreur lors du changement de status")
         }
     }
@@ -225,7 +223,7 @@ const page = ({ params }: { params: Promise<{ taskId: string }> }) => {
                                 {/* if there is a button in form, it will close the modal */}
                                 <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
                             </form>
-                            <h3 className="font-bold text-lg">C'est quoi la solution ?</h3>
+                            <h3 className="font-bold text-lg">C&apos;est quoi la solution ?</h3>
                             <p className="py-4">Décrivez ce que vous avez fait exactement</p>
                             <ReactQuill
                                 theme="snow"
@@ -254,4 +252,4 @@ const page = ({ params }: { params: Promise<{ taskId: string }> }) => {
     )
 }
 
-export default page
+export default Page

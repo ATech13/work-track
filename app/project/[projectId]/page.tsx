@@ -8,13 +8,13 @@ import { Project } from "@/type"
 import { useUser } from "@clerk/nextjs"
 import { CircleCheckBig, CopyPlus, ListTodo, Loader, SlidersHorizontal, UserCheck } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import EmptyState from '../../components/EmptyState';
 import TaskComponent from "@/app/components/TaskComponent"
 import { toast } from "react-toastify"
 
 
-const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
+const Page = ({ params }: { params: Promise<{ projectId: string }> }) => {
     const { user } = useUser()
     const email = user?.primaryEmailAddress?.emailAddress as string
 
@@ -25,14 +25,14 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
     const [taskCounts, setTaskCounts] = useState({ todo: 0, inProgress: 0, done: 0, assigned: 0 })
 
 
-    const fetchInfos = async (projectId: string) => {
+    const fetchInfos = useCallback(async (projectId: string) => {
         try {
             const project = await getProjectInfo(projectId, true)
             setProject(project)
-        } catch (error) {
-            console.error('Erreur lors du chargement du projet : ', error)
+        } catch {
+            console.error('Erreur lors du chargement du projet')
         }
-    }
+    }, [])
 
     useEffect(() => {
         const getId = async () => {
@@ -41,7 +41,7 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
             fetchInfos(resolvedParams.projectId)
         }
         getId()
-    }, [params])
+    }, [params, fetchInfos])
 
     useEffect(() => {
         if (project && project.tasks && email) {
@@ -53,7 +53,7 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
             }
             setTaskCounts(counts)
         }
-    }, [project])
+    }, [project, email])
 
     const filteredTasks = project?.tasks?.filter(task => {
         const statusMatch = !statusFilter || task.status == statusFilter
@@ -66,7 +66,7 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
             await deleteTaskById(taskId)
             fetchInfos(projectId)
             toast.success("Tâche supprimé")
-        } catch (error) {
+        } catch {
             toast.error("Error Task project")
         }
     }
@@ -192,4 +192,4 @@ const page = ({ params }: { params: Promise<{ projectId: string }> }) => {
     )
 }
 
-export default page
+export default Page

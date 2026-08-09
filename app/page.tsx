@@ -30,7 +30,7 @@ export default function Home() {
   const handleSubmit = async () => {
     try {
       const modal = document.getElementById('my_modal_3') as HTMLDialogElement
-      const project = await createProject(name, description, email)
+      await createProject(name, description, email)
 
       if (modal) {
         modal.close()
@@ -39,7 +39,7 @@ export default function Home() {
       setDescription("")
       fetchProjects(email)
       toast.success("Projets crée avec succès")
-    } catch (error) {
+    } catch {
       console.error("Erreur lors dela crétation du projet")
     }
   }
@@ -128,8 +128,5 @@ export default function Home() {
       </div>
     </Wrapper>
   );
-}
-function userUser(): { user: any; } {
-  throw new Error("Function not implemented.");
 }
 
